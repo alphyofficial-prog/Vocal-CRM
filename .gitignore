@@ -1,0 +1,24 @@
+# Секреты — никогда
+.env
+.env.*
+!.env.example
+Caddyfile
+!Caddyfile.example
+
+# Данные учеников
+*.sql
+*.sql.gz
+*.dump
+*.tar.gz
+
+# Рабочая память проекта
+Handoff.md
+поправки-*.md
+план-включения-*.md
+ноды-*/
+
+# Системное
+.DS_Store
+*.log
+*.bak
+*.bak2

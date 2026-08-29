@@ -1,0 +1,19 @@
+<N8N_HOST> {
+    reverse_proxy n8n:5678
+}
+
+<DB_HOST> {
+    basic_auth {
+        admin REPLACE_WITH_BCRYPT_HASH
+    }
+    reverse_proxy nocodb:8080
+}
+
+<DASHBOARD_HOST> {
+    basic_auth {
+        yura REPLACE_WITH_BCRYPT_HASH
+        denis REPLACE_WITH_BCRYPT_HASH
+    }
+    root * /srv/dashboard
+    file_server
+}

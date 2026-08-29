@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocal CRM — сводка</title>
+<style>
+  /* ==========================================================================
+     НАСТРОЙКА — ВПИШИ СВОИ ЗНАЧЕНИЯ (строки ниже, в блоке <script> в самом низу):
+       const WEBHOOK_URL — REPLACE_WITH_DASHBOARD_WEBHOOK_URL
+       const TOKEN       — REPLACE_WITH_DASHBOARD_TOKEN
+     ========================================================================== */
+
+  :root {
+    --ink:        #1c1a2e;   /* глубокий сине-фиолетовый — «ночь перед концертом» */
+    --ink-soft:   #4a4668;
+    --paper:      #f6f4ef;   /* тёплая бумага нотного листа */
+    --panel:      #ffffff;
+    --line:       #e4e0d6;
+    --brass:      #b8863b;   /* латунь духовых — акцент */
+    --brass-deep: #8f6626;
+    --sage:       #5c7a6b;   /* приглушённый зелёный — «оплачено» */
+    --rose:       #a8455a;   /* приглушённый бордо — «долг» */
+    --violet:     #6b5b95;
+    --shadow:     0 1px 2px rgba(28,26,46,.06), 0 8px 24px rgba(28,26,46,.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding: 0;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 64px; }
+
+  /* ---- шапка ---- */
+  header.masthead {
+    display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 16px; margin-bottom: 4px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand .mark {
+    font-size: 30px; line-height: 1; color: var(--brass);
+    transform: translateY(2px);
+  }
+  .brand h1 {
+    font-size: 26px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .brand .sub {
+    font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-soft); font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .updated {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px; color: var(--ink-soft); text-align: right;
+  }
+
+  /* ---- панель периода ---- */
+  .controls {
+    display: flex; align-items: end; gap: 14px; flex-wrap: wrap;
+    margin: 22px 0 26px; padding: 16px 18px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: var(--shadow);
+  }
+  .controls .field { display: flex; flex-direction: column; gap: 5px; }
+  .controls label {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .controls input[type=date] {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--paper); color: var(--ink);
+  }
+  .controls button {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 600;
+    padding: 9px 18px; border: none; border-radius: 7px; cursor: pointer;
+    background: var(--ink); color: var(--paper);
+    letter-spacing: 0.02em; transition: background .15s;
+  }
+  .controls button:hover { background: var(--violet); }
+  .controls button.ghost { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
+  .controls button.ghost:hover { background: var(--paper); color: var(--ink); }
+  .controls .spacer { flex: 1; }
+
+  /* ---- сетка карточек ---- */
+  .stat-grid {
+    display: grid; gap: 14px; margin-bottom: 30px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 18px 16px; box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .stat::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--brass);
+  }
+  .stat.sage::before { background: var(--sage); }
+  .stat.rose::before { background: var(--rose); }
+  .stat.violet::before { background: var(--violet); }
+  .stat .k {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-soft); margin-bottom: 8px;
+  }
+  .stat .v { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .stat .v .cur { font-size: 17px; color: var(--ink-soft); font-weight: 400; }
+  .stat .note {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px; color: var(--ink-soft); margin-top: 8px;
+  }
+
+  /* ---- секции ---- */
+  .section-title {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 6px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  .cols { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; margin-bottom: 30px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px; box-shadow: var(--shadow);
+  }
+  .card h3 {
+    font-size: 16px; font-weight: 700; margin-bottom: 16px;
+  }
+
+  /* ---- бар-чарт (динамика) ---- */
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 150px; padding-top: 8px; }
+  .bars .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .bars .bar {
+    width: 100%; max-width: 34px; background: var(--brass);
+    border-radius: 3px 3px 0 0; transition: height .4s ease; min-height: 2px;
+  }
+  .bars .bar-wrap:hover .bar { background: var(--brass-deep); }
+  .bars .bar-lbl {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9px;
+    color: var(--ink-soft); white-space: nowrap; transform: rotate(-45deg);
+    transform-origin: center; margin-top: 4px;
+  }
+
+  /* ---- горизонтальные полоски (статусы, источники) ---- */
+  .hbars { display: flex; flex-direction: column; gap: 10px; }
+  .hbar-row { display: grid; grid-template-columns: 90px 1fr 42px; align-items: center; gap: 10px; }
+  .hbar-row .hlbl {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: var(--ink-soft);
+    text-transform: capitalize;
+  }
+  .hbar-track { background: var(--paper); border-radius: 5px; height: 18px; overflow: hidden; border: 1px solid var(--line); }
+  .hbar-fill { height: 100%; background: var(--violet); border-radius: 5px 0 0 5px; transition: width .4s; }
+  .hbar-row .hval { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 600; text-align: right; }
+
+  /* ---- воронка ---- */
+  .funnel { display: flex; flex-direction: column; gap: 8px; }
+  .funnel-step { position: relative; }
+  .funnel-bar {
+    background: linear-gradient(90deg, var(--violet), var(--brass));
+    border-radius: 6px; padding: 11px 14px; color: #fff;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'Helvetica Neue', Arial, sans-serif; transition: width .4s;
+  }
+  .funnel-bar .fl { font-size: 13px; }
+  .funnel-bar .fv { font-size: 15px; font-weight: 700; }
+  .funnel-step .fpct {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--ink-soft);
+    margin-top: 3px; padding-left: 2px;
+  }
+
+  /* ---- таблица должников ---- */
+  table.debtors { width: 100%; border-collapse: collapse; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  table.debtors th {
+    text-align: left; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-soft); font-weight: 600; padding: 0 0 10px; border-bottom: 1px solid var(--line);
+  }
+  table.debtors th.num, table.debtors td.num { text-align: right; }
+  table.debtors td { padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  table.debtors tr:last-child td { border-bottom: none; }
+  table.debtors .amt { font-weight: 700; color: var(--rose); }
+  .empty { color: var(--ink-soft); font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14px; padding: 16px 0; }
+
+  /* ---- РЕЕСТР ОПЛАТ (кто, сколько, когда) ---- */
+  .pay-toolbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 4px; font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .pay-toolbar input[type=search] {
+    flex: 1; min-width: 180px;
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14px;
+    padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--paper); color: var(--ink);
+  }
+  .pay-toolbar .pay-total { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+  .pay-toolbar .pay-total b { color: var(--ink); font-size: 15px; }
+
+  .payrow { border-bottom: 1px solid var(--line); }
+  .payrow:last-child { border-bottom: none; }
+  .payrow > summary {
+    list-style: none; cursor: pointer; padding: 13px 0;
+    display: grid; grid-template-columns: 18px 1fr auto auto; align-items: center; gap: 12px;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .payrow > summary::-webkit-details-marker { display: none; }
+  .payrow > summary:hover .pay-name { color: var(--violet); }
+  .payrow .chev {
+    color: var(--ink-soft); font-size: 11px; transition: transform .15s; text-align: center;
+  }
+  .payrow[open] .chev { transform: rotate(90deg); }
+  .payrow .pay-name { font-size: 15px; font-weight: 600; }
+  .payrow .pay-name .uname { font-weight: 400; font-size: 13px; color: var(--ink-soft); margin-left: 6px; }
+  .payrow .pay-cnt {
+    font-size: 12px; color: var(--ink-soft); white-space: nowrap;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px;
+  }
+  .payrow .pay-sum { font-size: 16px; font-weight: 700; color: var(--sage); white-space: nowrap; text-align: right; }
+  .payrow .pay-single {
+    grid-column: 2 / -1; font-size: 12px; color: var(--ink-soft); padding-top: 2px;
+  }
+
+  .pay-items { padding: 2px 0 14px 30px; }
+  table.pay-detail { width: 100%; border-collapse: collapse; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  table.pay-detail th {
+    text-align: left; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-soft); font-weight: 600; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line);
+  }
+  table.pay-detail th.num, table.pay-detail td.num { text-align: right; padding-right: 22px; white-space: nowrap; }
+  table.pay-detail td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  table.pay-detail tr:last-child td { border-bottom: none; }
+  table.pay-detail .amt { font-weight: 700; }
+  .tag {
+    display: inline-block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 20px; border: 1px solid var(--line); color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .tag.card   { border-color: #cdbfa0; color: var(--brass-deep); }
+  .tag.crypto { border-color: #b7aecb; color: var(--violet); }
+  .tag.credit { border-color: #c9c4b8; }
+  .warn { color: var(--rose); font-size: 12px; white-space: nowrap; }
+  .lesson-none { color: var(--rose); }
+
+  /* ---- состояния ---- */
+  #status {
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 14px;
+    text-align: center; padding: 60px 20px; color: var(--ink-soft);
+  }
+  #status.error { color: var(--rose); }
+  .spin {
+    display: inline-block; width: 18px; height: 18px; border: 2px solid var(--line);
+    border-top-color: var(--brass); border-radius: 50%; animation: spin .7s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #dash { display: none; }
+
+  footer.foot {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: var(--ink-soft);
+    text-align: center;
+  }
+
+  @media (max-width: 760px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    .stat .v { font-size: 26px; }
+    .brand h1 { font-size: 22px; }
+    .updated { text-align: left; width: 100%; }
+    .controls { padding: 14px; }
+    .payrow > summary { grid-template-columns: 18px 1fr auto; }
+    .payrow .pay-cnt { display: none; }
+    .pay-items { padding-left: 0; }
+    table.pay-detail th:nth-child(4), table.pay-detail td:nth-child(4) { display: none; }
+  }
+  @media (max-width: 420px) {
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark">&#9835;</span>
+      <div>
+        <h1>Vocal CRM</h1>
+        <div class="sub">Сводка занятий и оплат</div>
+      </div>
+    </div>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="from">Период с</label>
+      <input type="date" id="from">
+    </div>
+    <div class="field">
+      <label for="to">по</label>
+      <input type="date" id="to">
+    </div>
+    <button id="apply">Показать</button>
+    <button id="reset" class="ghost">За всё время</button>
+    <div class="spacer"></div>
+    <button id="refresh" class="ghost">Обновить</button>
+  </div>
+
+  <div id="status"><span class="spin"></span>Загружаю данные…</div>
+
+  <div id="dash">
+
+    <!-- КЛЮЧЕВЫЕ ЦИФРЫ -->
+    <div class="stat-grid" id="stats"></div>
+
+    <!-- КТО И КОГДА ОПЛАТИЛ -->
+    <div class="section-title">Кто и когда оплатил</div>
+    <div class="card" style="margin-bottom:30px">
+      <div class="pay-toolbar">
+        <input type="search" id="paySearch" placeholder="Поиск по имени или @юзернейму…" autocomplete="off">
+        <div class="pay-total" id="payTotal"></div>
+      </div>
+      <div id="payList"></div>
+    </div>
+
+    <!-- ДЕНЬГИ -->
+    <div class="section-title">Деньги</div>
+    <div class="cols">
+      <div class="card">
+        <h3>Выручка по дням</h3>
+        <div class="bars" id="dailyBars"></div>
+      </div>
+      <div class="card">
+        <h3>Откуда пришли деньги</h3>
+        <div class="paytypes" id="payTypes"></div>
+        <div class="section-title" style="margin-top:20px">Занятия</div>
+        <div class="hbars" id="lessonStatus"></div>
+      </div>
+    </div>
+
+    <!-- ЛЮДИ -->
+    <div class="section-title">Ученики</div>
+    <div class="cols">
+      <div class="card">
+        <h3>Путь ученика</h3>
+        <div class="funnel" id="funnel"></div>
+      </div>
+      <div class="card">
+        <h3>По статусу и источнику</h3>
+        <div class="hbars" id="clientStatus"></div>
+        <div style="height:14px"></div>
+        <div class="hbars" id="clientSource"></div>
+      </div>
+    </div>
+
+    <footer class="foot" id="foot"></footer>
+  </div>
+
+</div>
+
+<style>
+  /* разбивка оплат — сохранено из v1 */
+  .paytypes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .paytype {
+    flex: 1; min-width: 120px; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .paytype .pt-k { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+  .paytype .pt-v { font-size: 20px; font-weight: 700; margin-top: 5px; }
+  .paytype .pt-c { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+</style>
+
+<script>
+  /* ======================= НАСТРОЙКА ======================= */
+  const WEBHOOK_URL = "REPLACE_WITH_DASHBOARD_WEBHOOK_URL";   // боевой Production URL ноды Dashboard API
+  const TOKEN       = "REPLACE_WITH_DASHBOARD_TOKEN"; // секретный токен (как в IF-проверке n8n)
+  /* ========================================================= */
+
+  const fmt = n => (n || 0).toLocaleString('ru-RU');
+  const rub = n => fmt(Math.round(n || 0)) + ' ₽';
+  const $ = id => document.getElementById(id);
+
+  const RU_MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  function shortDate(iso) {
+    const p = String(iso).split('-');
+    if (p.length < 3) return iso;
+    return parseInt(p[2],10) + ' ' + (RU_MONTHS[parseInt(p[1],10)-1] || '');
+  }
+
+  /* Всё время показываем в МСК — как и в боте (дисклеймер «время МСК») */
+  const MSK = 'Europe/Moscow';
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('ru-RU', { timeZone: MSK, day: '2-digit', month: '2-digit', year: '2-digit' });
+  }
+  function fmtDateTime(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('ru-RU', { timeZone: MSK, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  const TYPE_META = {
+    yukassa:  { label: 'Карта',   cls: 'card'   },
+    usdt:     { label: 'Крипта',  cls: 'crypto' },
+    credited: { label: 'Со счёта', cls: 'credit' }
+  };
+
+  let PAY_DATA = [];   // paymentsByClient текущей загрузки
+
+  async function load() {
+    const st = $('status');
+    st.className = ''; st.innerHTML = '<span class="spin"></span>Загружаю данные…';
+    $('dash').style.display = 'none';
+
+    const params = new URLSearchParams();
+    if ($('from').value) params.set('from', $('from').value);
+    if ($('to').value)   params.set('to', $('to').value);
+    const qs = params.toString() ? ('?' + params.toString()) : '';
+
+    try {
+      const res = await fetch(WEBHOOK_URL + qs, {
+        headers: { 'X-Auth-Token': TOKEN }
+      });
+      if (res.status === 403) { throw new Error('Доступ закрыт — проверь токен.'); }
+      if (!res.ok) { throw new Error('Сервер вернул ошибку ' + res.status + '.'); }
+      const data = await res.json();
+      render(data);
+      st.style.display = 'none';
+      $('dash').style.display = 'block';
+    } catch (e) {
+      st.className = 'error';
+      st.textContent = e.message || 'Не удалось загрузить данные. Проверь адрес вебхука и соединение.';
+    }
+  }
+
+  function render(d) {
+    // --- обновлено ---
+    const gen = new Date(d.generated_at);
+    $('updated').textContent = 'Обновлено ' + gen.toLocaleString('ru-RU', {timeZone: MSK, day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const per = d.period && (d.period.from || d.period.to)
+      ? 'Период: ' + (d.period.from || '…') + ' — ' + (d.period.to || '…')
+      : 'За всё время';
+    $('foot').textContent = per + '  ·  время московское  ·  Vocal CRM';
+
+    // --- карточки ---
+    const rev = d.revenue || {}, les = d.lessons || {}, cl = d.clients || {};
+    $('stats').innerHTML = `
+      <div class="stat">
+        <div class="k">Выручка</div>
+        <div class="v">${fmt(rev.real)}<span class="cur"> ₽</span></div>
+        <div class="note">картой + крипта</div>
+      </div>
+      <div class="stat sage">
+        <div class="k">Оплачено занятий</div>
+        <div class="v">${fmt(les.paid)}</div>
+        <div class="note">из ${fmt(les.booked)} забронированных</div>
+      </div>
+      <div class="stat rose">
+        <div class="k">Не оплачено</div>
+        <div class="v">${fmt(les.unpaid)}</div>
+        <div class="note">ждут оплаты</div>
+      </div>
+      <div class="stat violet">
+        <div class="k">Учеников</div>
+        <div class="v">${fmt(cl.total)}</div>
+        <div class="note">${fmt((cl.byStatus||{}).active)} активных</div>
+      </div>`;
+
+    // --- РЕЕСТР ОПЛАТ ---
+    PAY_DATA = d.paymentsByClient || [];
+    $('paySearch').value = '';
+    renderPayments('');
+
+    // --- выручка по дням ---
+    const daily = d.dailyRevenue || [];
+    const maxRev = Math.max(1, ...daily.map(x => x.amount));
+    $('dailyBars').innerHTML = daily.length
+      ? daily.map(x => `
+          <div class="bar-wrap" title="${shortDate(x.date)}: ${rub(x.amount)}">
+            <div class="bar" style="height:${Math.max(2, x.amount/maxRev*130)}px"></div>
+            <div class="bar-lbl">${shortDate(x.date)}</div>
+          </div>`).join('')
+      : '<div class="empty">Нет оплат за период.</div>';
+
+    // --- типы оплат ---
+    const c = rev.counts || {};
+    $('payTypes').innerHTML = `
+      <div class="paytype"><div class="pt-k">Картой</div><div class="pt-v">${rub(rev.yukassa)}</div><div class="pt-c">${fmt(c.yukassa)} платежей</div></div>
+      <div class="paytype"><div class="pt-k">Крипта</div><div class="pt-v">${rub(rev.usdt)}</div><div class="pt-c">${fmt(c.usdt)} платежей</div></div>
+      <div class="paytype"><div class="pt-k">Со счёта</div><div class="pt-v">${rub(rev.credited)}</div><div class="pt-c">${fmt(c.credited)} списаний</div></div>`;
+
+    // --- занятия по статусам ---
+    const sbs = les.slotsByStatus || {};
+    const statusRu = { free:'Свободно', held:'Придержано', booked:'Забронировано', canceled:'Отменено', freed:'Освобождено' };
+    hbars('lessonStatus', Object.keys(statusRu).map(k => ({ label: statusRu[k], value: sbs[k]||0 })), '--sage');
+
+    // --- воронка ---
+    const f = d.funnel || {};
+    const steps = [
+      { l: 'Всего учеников', v: f.total || 0 },
+      { l: 'Дали согласие', v: f.consent || 0 },
+      { l: 'Оплатили', v: f.paidClients || 0 }
+    ];
+    const fmax = Math.max(1, ...steps.map(s => s.v));
+    $('funnel').innerHTML = steps.map((s, i) => {
+      const pct = fmax ? Math.round(s.v/fmax*100) : 0;
+      const conv = i>0 && steps[0].v ? Math.round(s.v/steps[0].v*100) : 100;
+      return `<div class="funnel-step">
+        <div class="funnel-bar" style="width:${Math.max(28, pct)}%">
+          <span class="fl">${s.l}</span><span class="fv">${fmt(s.v)}</span>
+        </div>
+        <div class="fpct">${conv}% от всех</div>
+      </div>`;
+    }).join('');
+
+    // --- клиенты по статусу ---
+    const cbs = cl.byStatus || {};
+    const cstatusRu = { waitlist:'Лист ожид.', active:'Активные', paused:'На паузе', churned:'Ушли' };
+    hbars('clientStatus', Object.keys(cstatusRu).map(k => ({ label: cstatusRu[k], value: cbs[k]||0 })), '--violet');
+
+    // --- клиенты по источнику ---
+    const csrc = cl.bySource || {};
+    const srcRu = { referral:'Сарафан', instagram:'Instagram', other:'Другое' };
+    hbars('clientSource', Object.keys(srcRu).map(k => ({ label: srcRu[k], value: csrc[k]||0 })), '--brass');
+  }
+
+  /* ---- реестр оплат: строка на ученика, раскрытие по клику ---- */
+  function renderPayments(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const rows = q
+      ? PAY_DATA.filter(g =>
+          String(g.name || '').toLowerCase().includes(q) ||
+          String(g.username || '').toLowerCase().includes(q))
+      : PAY_DATA;
+
+    const sumAll = rows.reduce((a, g) => a + (g.total || 0), 0);
+    const cntAll = rows.reduce((a, g) => a + (g.count || 0), 0);
+    $('payTotal').innerHTML = rows.length
+      ? `${fmt(rows.length)} ученик(ов) &middot; ${fmt(cntAll)} оплат &middot; <b>${rub(sumAll)}</b>`
+      : '';
+
+    if (!rows.length) {
+      $('payList').innerHTML = q
+        ? '<div class="empty">Никого не нашлось по этому запросу.</div>'
+        : '<div class="empty">За выбранный период оплат не было.</div>';
+      return;
+    }
+
+    $('payList').innerHTML = rows.map(g => {
+      const uname = g.username ? `<span class="uname">@${escapeHtml(g.username)}</span>` : '';
+      const single = (g.count === 1) ? (g.items && g.items[0]) : null;
+      const singleNote = single
+        ? `<div class="pay-single">${fmtDate(single.paid_at)} &middot; занятие ${single.lesson_datetime ? fmtDateTime(single.lesson_datetime) : '<span class="lesson-none">не найдено</span>'}</div>`
+        : '';
+      return `
+      <details class="payrow">
+        <summary>
+          <span class="chev">&#9654;</span>
+          <span class="pay-name">${escapeHtml(g.name)}${uname}</span>
+          <span class="pay-cnt">${fmt(g.count)} ${plural(g.count, 'оплата','оплаты','оплат')}</span>
+          <span class="pay-sum">${rub(g.total)}</span>
+          ${singleNote}
+        </summary>
+        <div class="pay-items">
+          <table class="pay-detail">
+            <thead>
+              <tr>
+                <th>Оплатил</th>
+                <th class="num">Сумма</th>
+                <th>Занятие</th>
+                <th>Способ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(g.items || []).map(it => {
+                const t = TYPE_META[it.type] || { label: it.type || '—', cls: '' };
+                const lesson = it.lesson_datetime
+                  ? fmtDateTime(it.lesson_datetime)
+                  : '<span class="lesson-none">не найдено</span>';
+                return `<tr>
+                  <td>${fmtDate(it.paid_at)}</td>
+                  <td class="num amt">${rub(it.amount)}</td>
+                  <td>${lesson}${it.matched === false ? ' <span class="warn" title="Платёж не привязан к занятию">&#9888;</span>' : ''}</td>
+                  <td><span class="tag ${t.cls}">${escapeHtml(t.label)}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </details>`;
+    }).join('');
+  }
+
+  function plural(n, one, few, many) {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+    return many;
+  }
+
+  function hbars(elId, rows, colorVar) {
+    const max = Math.max(1, ...rows.map(r => r.value));
+    $(elId).innerHTML = rows.map(r => `
+      <div class="hbar-row">
+        <span class="hlbl">${r.label}</span>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${r.value/max*100}%; background:var(${colorVar})"></div></div>
+        <span class="hval">${fmt(r.value)}</span>
+      </div>`).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  $('apply').addEventListener('click', load);
+  $('refresh').addEventListener('click', load);
+  $('reset').addEventListener('click', () => { $('from').value=''; $('to').value=''; load(); });
+  $('paySearch').addEventListener('input', e => renderPayments(e.target.value));
+
+  load();
+</script>
+</body>
+</html>

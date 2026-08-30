@@ -1,6 +1,6 @@
 [
   {
-    "updatedAt": "2026-08-29T19:59:55.924Z",
+    "updatedAt": "2026-08-30T08:26:45.807Z",
     "createdAt": "2026-06-24T15:18:54.972Z",
     "id": "na0VGHWf0LuwM5cQ",
     "name": "My workflow",
@@ -13694,7 +13694,7 @@
       },
       {
         "parameters": {
-          "jsCode": "const TEST_GROUP = [ /* идентификаторы вырезаны при экспорте */ ];\nconst items = $input.all();\nconst out = [];\nfor (const it of items) {\n  const j = it.json;\n  const tgId = Number(j.client_tg_id);\n  const inTest = TEST_GROUP.includes(tgId);\n  let finalAction;\n  if (j.action === 'free') {\n    // удаление ТОЛЬКО: тест-группа И занятие в зоне 24ч\n    finalAction = (inTest && j.inDeleteZone) ? 'delete' : 'remind';\n  } else if (j.action === 'remind') {\n    finalAction = 'remind';\n  } else {\n    finalAction = 'skip';\n  }\n  out.push({ json: { ...j, inTest, finalAction } });\n}\nreturn out;"
+          "jsCode": "// Правила отмены действуют для всех (решение Юры, запуск 01.09).\n// Здесь лежал список TEST_GROUP из телеграм-идентификаторов учеников с\n// пометками об их платежах. Убран: воркфлоу выгружается в публичный репозиторий.\n// inTest оставлен в выходных данных — на него смотрит нода «Списать кредит?»,\n// и без него списание останется закрытым, а удаление откроется. Это и есть\n// единственная точка переключения: чтобы снова сузить круг, менять только её.\nconst items = $input.all();\nconst out = [];\nfor (const it of items) {\n  const j = it.json;\n  const inTest = true;\n  let finalAction;\n  if (j.action === 'free') {\n    finalAction = (inTest && j.inDeleteZone) ? 'delete' : 'remind';\n  } else if (j.action === 'remind') {\n    finalAction = 'remind';\n  } else {\n    finalAction = 'skip';\n  }\n  out.push({ json: { ...j, inTest, finalAction } });\n}\nreturn out;"
         },
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
@@ -20751,14 +20751,14 @@
     },
     "nodeGroups": [],
     "pinData": {},
-    "versionId": "3c85d494-7b10-4235-b3b5-e6307d2407b5",
-    "activeVersionId": "3c85d494-7b10-4235-b3b5-e6307d2407b5",
-    "versionCounter": 4475,
+    "versionId": "0deae5b1-eadd-409e-bf72-df7e24923830",
+    "activeVersionId": "0deae5b1-eadd-409e-bf72-df7e24923830",
+    "versionCounter": 4476,
     "triggerCount": 9,
     "sourceWorkflowId": null,
     "tags": [],
     "versionMetadata": {
-      "name": "Version 3c85d494",
+      "name": "Version 0deae5b1",
       "description": ""
     }
   }
